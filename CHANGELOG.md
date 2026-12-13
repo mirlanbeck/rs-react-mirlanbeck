@@ -1,1 +1,122 @@
 # Decision log — Weather Dashboard (Task 1)
+
+## 2026-12-08 — Tooling: MCP server approval
+
+- **Did:** Removed `enableAllProjectMcpServers` from `.claude/settings.local.json`; Playwright stays approved by name. No app code changed.
+- **Options considered:** keep blanket auto-approval vs approve servers by name.
+- **Decision & justification:** Approve by name — "new servers can't sneak in without my approval."
+- **Concepts explained:** an MCP server is a local program running with the user's permissions; Playwright MCP is for inspecting/debugging the running app only.
+- **TODO:** —
+
+## 2026-12-10 — Planning: component tree & where state lives
+
+- **Did:** Sketched the component structure and state ownership (no code yet). Tree so far: `App` → `SearchBar`, `WeatherCard`, `SavedLocations`.
+- **Options considered:** `SavedLocations` nested inside `WeatherCard` (A) vs sibling of `WeatherCard` under `App` (B); tested against scenarios (app load with saved items and no search, add, remove/refetch). Reading: react.dev — Sharing State Between Components.
+- **Decision & justification:** Option B — on load the saved list must show even when there is no search result (so no `WeatherCard`), and add works by `WeatherCard` calling `onAdd` up to `App`, which passes the list down to `SavedLocations`. Search text lives in `SearchBar` (only it needs every keystroke); on submit `SearchBar` sends the city together with the units.
+- **Concepts explained:** one-way data flow (props down, callbacks up; siblings share data via their parent); state lives in the closest common parent of its readers/writers; a controlled input updates state on every keystroke regardless of when the fetch runs; ER diagrams model database entities, not component data flow; Error Boundaries catch render errors, not fetch failures (those are ordinary state).
+- **TODO:** decide where loading/error for the search live and render; where the Error Boundary test button sits; whether each saved item is its own component; clarify how per-item refetch updates the list.
+
+## 2026-12-11 — Planning: search loading/error & saved-item rows
+
+- **Did:** Settled where the search result, loading and error state live and render (no code yet).
+- **Options considered:** render loading/error inline in `App`, inside `WeatherCard`, or in a new wrapper component; for state location, applied the closest-common-parent rule. For saved rows: inline in `SavedLocations` vs a separate row component (criteria: size of one row, testing a row on its own).
+- **Decision & justification:** `WeatherCard` renders both "here's the weather" and the loading/error states — "easier to work with". The search state lives in `App`, because `SearchBar` starts the search and `WeatherCard` shows it, and they're siblings. Saved-row component: Deferred by student — revisit after the state-tool decision.
+- **Concepts explained:** the `SavedLocation` shape means each saved item keeps its own `weather`/`status`/`error`; refetch updates that row in place and does not involve `WeatherCard`; the Error Boundary test button deliberately throws during render so the fallback can be demonstrated.
+- **TODO:** confirm the student understands that refetch is per item (they first assumed it refreshes all rows); write the Search data-flow chain; Error Boundary placement.
+
+## 2026-12-11 — Planning: search data-flow chain
+
+- **Did:** The student wrote the search chain: `SearchBar` calls `onSearch(city, units)` up to `App` → the city is geocoded to coordinates and the weather is fetched from Open-Meteo → `App`'s state is loading while the request runs → on success `WeatherCard` gets `weather` (temp, code, fetchedAt), on failure it gets `error` and shows a readable message.
+- **Options considered:** — (planning exercise, not a choice between options)
+- **Decision & justification:** Chain written by the student in their own words (summarised above).
+- **Concepts explained:** the Open-Meteo weather endpoint needs latitude/longitude, so geocoding comes first; `weather.code` is a WMO weather-condition code (clear, rain, snow…), not the units; state holds the status, and components render it.
+- **TODO:** per-item refetch understanding (corrected: each row refetches individually); what the current result must keep so "Add" can build a full `SavedLocation`; how `tempC` relates to imperial units; Error Boundary placement.
+
+## 2026-12-11 — Planning: what the current search result holds
+
+- **Did:** Defined the contents of the current search result in `App` (no code yet). It holds `name`, `latitude`, `longitude` (from geocoding), `units` (captured at search time) and `weather`. `id`, `status` and `error` are created by `App` when the item is added to the saved list. Search loading/error stay as `App` state rendered by `WeatherCard` (earlier decision unchanged).
+- **Options considered:** for `units`, read from the selector when Add is clicked vs store with the result at search time (test case: search "Oslo" in metric, switch to imperial, then Add). For `tempC`, always store Celsius and convert for display vs store the value in the units requested from the API (`temperature_unit` parameter); criteria were whether the field name stays honest and where shared conversion code lives. Reading: Open-Meteo docs (Settings / API parameters).
+- **Decision & justification:** `units` stored with the result: "set along with the city name at search time so selector changes can't mislabel the result." `id`/`status`/`error` are created by `App` on Add. `tempC` rule: still open (see TODO).
+- **Concepts explained:** the Open-Meteo `temperature_unit=fahrenheit` parameter (Celsius by default); field names should describe what they hold; loading and error are states of the search, not part of the result data.
+- **TODO:** `tempC` rule. The student proposed renaming it to `temp`, but the `SavedLocation` shape is fixed by the task. Also decide where a shared conversion helper lives.
+
+## 2026-12-11 — Planning: `tempC` rule & conversion helper
+
+- **Did:** Settled what `tempC` stores and where unit conversion lives (no code yet).
+- **Options considered:** (A) always store Celsius in `tempC` and convert for display vs (B) request the chosen units from the API via `temperature_unit` and store that value. Criteria: whether the field name stays honest under the fixed `SavedLocation` shape, and where shared conversion code lives. For the helper: inside `App` passed down as a prop vs a separate module imported by the components that display temperatures. Criteria: unit-testability, and whether `App` needs to know about formatting.
+- **Decision & justification:** Option A: "the API's default is Celsius," so `tempC` always holds Celsius. The student asked for the coach's pick first; none was given, and they chose A themselves. Helper: a separate module that `WeatherCard` and the saved-items list import, because "it is quite easy to unit-test and `App` does not need to know anything."
+- **Concepts explained:** the closest-common-parent rule applies to state, not to pure functions; a pure function can live in its own module and be imported anywhere.
+- **TODO:** confirm the fetch omits `temperature_unit` under option A; start Feature 2 (`SearchBar` + units selector).
+
+- **2026-12-11 — Note:** the student confirmed that under opti
+  on A the fetch omits `temperature_unit` (Celsius always; con
+  version happens only for display).
+
+**2026-12-11 — Note:** `CHANGELOG.md` was edited directly by the student again: the sentence about asking for the coach's pick was restored, the confirmation note was reformatted, and the previous note recording a direct edit was removed.
+
+## 2026-12-11 — Setup check (Feature 1)
+
+- **Did:** The student ran `pnpm install`; `pnpm dev`, `pnpm lint`, `pnpm format` and `pnpm test` all passed. Vite/TS/Oxlint/Oxfmt/Husky/Vitest/RTL came with the starter.
+- **Options considered:** — (tooling check, no design choice)
+- **Decision & justification:** — (no decision required)
+- **Concepts explained:** the student explained Husky in their own words: the pre-commit hook runs the checks and stops the commit if they fail. Corrected: TS `strict` catches compile-time problems (implicit `any`, unchecked `null`/`undefined`); it can't prevent runtime errors such as a failed fetch.
+- **TODO:** `SearchBar`: the student now says `units` lives in `App`. This differs from the earlier plan (`SearchBar` sends city + units on submit) and needs a justification. Props type to be revised (city text is state, not a prop; callback missing).
+
+## 2026-12-11 — Feature 2: `SearchBar` state & props
+
+- **Did:** Settled where `SearchBar`'s state lives; the student started step 1 (the form markup) in `src/components/SearchBar.tsx`.
+- **Options considered:** `units` owned by `App` vs by `SearchBar`. Criterion: who reads and writes the selector value while it changes, vs who needs it only at submit (closest-common-parent rule).
+- **Decision & justification:** `units` stays in `SearchBar`: "only it reads the selector." `App` receives it through `onSearch(city, units)` at submit. The only prop is the callback.
+- **Concepts explained:** props are inputs from the parent (functions can be props); state is owned by the component; `onSubmit` on the form handles Enter; `preventDefault` stops the page reload; narrowing a `string` to `Units` without `any`; labels for accessibility and RTL queries.
+- **TODO:** write the props type; fix step-1 markup (options, placeholder, render in `App`); steps 2–5.
+
+## 2026-12-12 — Feature 2: units selector `onChange` fix
+
+- **Did:** The student fixed the select's `onChange` in `SearchBar.tsx`. It now reads the new value into a local `value`, checks that it is `"metric"` or `"imperial"`, and passes the same `value` to `setUnits`. Type-check passes. Fixed over two attempts: the first still checked `units` (state), the second checked `value` but passed `event.target.value`.
+- **Options considered:** — (bug fix within the logged `SearchBar` design, no new choice)
+- **Decision & justification:** — (no decision required)
+- **Concepts explained:** in the handler, state still holds the old value and the event holds the new one; TypeScript narrowing applies only to the exact variable that was checked; `pnpm lint` warns that `onSearch` in `App` doesn't use anything from `App` yet, which is expected for a placeholder.
+- **TODO:** `SearchBar` steps 2–5.
+
+**2026-12-12 — Note:** The student replaced the hand-written union with `Units` in `useState`. They explained narrowing back as "narrowing works on references, not on values". Refined together: narrowing belongs to the exact variable or expression that was checked, not to the value it holds.
+
+## 2026-12-12 — Feature 2: how labels attach to the form fields
+
+- **Did:** Added labels with `htmlFor` to the city input and the units select; set `type="submit"` on the button.
+- **Options considered:** explicit association (`id` plus `htmlFor`) vs nesting the field inside `<label>`. Criteria: `id` uniqueness if the component renders twice, freedom of layout and styling, how much markup each needs, whether RTL `getByLabelText` works both ways. For the ids: `useId` vs a fixed string. Reading: MDN `<label>` (Associating a label with a form control), react.dev `useId`.
+- **Decision & justification:** Explicit association: "in case of nesting not all assistive technologies support implicit association." The student first chose fixed strings because "it is not a complex web application". After more reading they switched to `useId`: "better for reusable components, and it provides unique and stable IDs between re-renders." One `useId()` call per component, with `-city` and `-units` suffixes.
+- **Concepts explained:** `htmlFor` replaces `for` in JSX; ids share one namespace across the page; `useId` exists to avoid duplicate ids between component instances.
+- **TODO:** run `pnpm format`; decide how to handle empty or whitespace-only searches.
+
+## 2026-12-12 — Feature 2: empty-search guard
+
+- **Did:** Implemented the guard in `SearchBar`: trim, then check; the error is held in `useState` and shown in a `<p role="alert">`; it clears when the user types; the input gets `aria-invalid` and `aria-describedby` while the error shows; `onSearch` receives the trimmed city. Removed `aria-required` from the label and `trim()` from `App`.
+- **Options considered:** what counts as empty (only `""`, or also spaces-only); guard in `SearchBar` vs `App`; feedback: silent / disabled button / own message / HTML `required`. Criteria: does the user understand why nothing happened, accessibility, does it catch spaces-only, what an RTL test would assert. Reading: MDN `trim()`, `required`, `role="alert"`.
+- **Decision & justification:** Empty means `""` or only spaces; leading and trailing spaces are trimmed. The guard lives in `SearchBar`: "SearchBar owns the raw text, so App gets only clean input." Feedback: "silent feedback is not acceptable — if input is empty, an error will be shown to the user." The error message is held in `useState` in `SearchBar`. `required` removed "so only one message style shows" (see the 2026-12-13 entry: it is back on the input, together with `noValidate` on the form). First tried `required` plus `trim()` in `App`; testing spaces-only showed that `onSearch` was still called with `""`.
+- **Concepts explained:** `required` doesn't treat spaces as empty; `console.log("")` prints nothing, which hid the call; hooks must run at the top level because React matches hooks to state by call order; `aria-required` belongs on fields, not labels.
+- **Order settled:** trim first, then check whether the result is empty. The student's first plan checked before trimming, which would let `"   "` through; they corrected it after tracing that input.
+- **TODO:** explain-back on why `aria-describedby` is set only while the error shows.
+
+## 2026-12-13 — Feature 2: splitting `SearchBar` under the line limit
+
+- **Did:** Moved the city label, input and error into `CityInput`, and the units label and select into `UnitsSelect`. Each generates its own ids with `useId`. `SearchBar` keeps the `city`, `units` and `error` state, the validation and `handleSubmit`. The first attempt, a named `handleSelect` inside `SearchBar`, didn't shorten the component (58 lines). Lint now has no warning for `SearchBar`.
+- **Options considered:** a named handler inside the component vs moving the handler out vs extracting the units label + select, or the error message, into components. Criteria: which piece is self-contained and could be tested or reused on its own, and whether the split keeps state where the logged decisions put it (units in `SearchBar`).
+- **Decision & justification:** Two child components that hold no state: "SearchBar stores data, validates and sends data. The other two components do not store state but just pass data to SearchBar."
+- **Concepts explained:** a function defined inside a component counts toward that component's line count; the child components are controlled, getting `value` from the parent and reporting changes through `onChange`; `pnpm format` only checks, and `pnpm format:fix` rewrites the files.
+- **TODO:** `required` and `noValidate` both removed, back to the logged rule: one message style, the app's own error. The student explained `aria-describedby` back: without the error element, the input would refer to an element that doesn't exist. Completed together: that's a broken reference, and while the error shows, the description is re-read each time the field gets focus. The student ran `pnpm format:fix`.
+
+## 2026-12-13 — Testing strategy: `SearchBar`
+
+- **Did:** Chose the level for testing the search form and listed the behaviours to test (no tests yet).
+- **Options considered:** (a) test `SearchBar` as a whole with its children; (b) test `CityInput` and `UnitsSelect` on their own; (c) a mix. Criteria: where the logic lives, which tests would break on a refactor the user can't see, whether a child has behaviour of its own. For each behaviour: is it user-visible, or the component's output, vs an implementation detail. Reading: RTL intro and Guiding Principles, About Queries, `user-event` intro; requirements in `TASK.md` Feature 8.
+- **Decision & justification:** (a) "Test SearchBar as a whole, since the logic lives there. The user does not care what code or components are there; tests are sustainable for potential refactoring." Behaviours to test: (1) valid city plus units → `onSearch` called once with the trimmed city and the selected units; (2) empty submit, both `""` and `"   "` → "Enter city name" shown, `onSearch` not called; (3) typing after an error → the message disappears; (4) switching units, then submitting → `onSearch` receives the new units. The student first called (4) an implementation detail, then reclassified it as behaviour: "parent depends on units value."
+- **Concepts explained:** the task's test rules (Vitest + RTL, behaviour not internals, mocked network, coverage ≥ 80% statements, and `vite.config.ts` also wants 80% lines); the setup in `vite.config.ts`; coverage counts lines that ran, not checks made; a component's output (what its callback receives) is behaviour, while state names and which child calls which setter are implementation details; in a `SearchBar` test, "the user sees the result" means checking what `onSearch` received.
+- **TODO:** write `SearchBar` tests for behaviours 1–4.
+
+## 2026-12-14 — Feature 8: `SearchBar` tests
+
+- **Did:** Wrote `src/components/SearchBar.test.tsx` with 6 tests covering behaviours 1–4: a trimmed city with default metric units; units the user selected; an empty and a spaces-only city each show the alert, mark the field invalid and don't call `onSearch`; typing after an error clears it. Shared setup lives in a `renderSearchBar()` helper; the tests are in two `describe` blocks (valid / invalid input). Coverage 96% statements, 93% branches, 100% lines.
+- **Options considered:** for shared setup: a helper function / `beforeEach` / nested `describe` blocks (criteria: a test readable on its own, removing repetition vs moving lines around). For the assertions: `getByRole("alert")` vs text lookup, `toBeInvalid()` vs a raw attribute check, `queryByRole` for "gone".
+- **Decision & justification:** Helper: "removes repetitive code, tests run." `toBeInvalid()` is behaviour: "a screen-reader user hears 'invalid' — aria-invalid is part of what the form tells the user." The test that covered behaviours 1 and 4 was split so each name says what broke. The `if` inside a test was removed. Uncovered branch `UnitsSelect.tsx:15` left uncovered: "user can't select other values."
+- **Concepts explained:** Arrange / Act / Assert; `vi.fn()` with `toHaveBeenCalledTimes` / `toHaveBeenCalledWith`; `await` on every `user-event` action; `getBy` throws when nothing matches, `queryBy` returns `null`; a guard assertion proves something disappeared and didn't just never appear; logic inside a test is a warning sign.
+- **TODO:** — (`pnpm format:fix` done; tests, lint and format all pass.)
