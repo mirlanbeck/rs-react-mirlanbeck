@@ -7,6 +7,7 @@ type WeatherCardProps = {
   name: string;
   units: Units;
   weather: Weather;
+  headingLevel?: 2 | 3;
 };
 
 const TEMPERATURE_LABELS: Record<Units, string> = {
@@ -14,13 +15,14 @@ const TEMPERATURE_LABELS: Record<Units, string> = {
   imperial: '°F',
 };
 
-export default function WeatherCard({ name, units, weather }: WeatherCardProps) {
+export default function WeatherCard({ name, units, weather, headingLevel = 2 }: WeatherCardProps) {
   const titleId = useId();
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const fetchedAt = new Date(weather.fetchedAt);
 
   return (
     <article aria-labelledby={titleId}>
-      <h2 id={titleId}>{name}</h2>
+      <Heading id={titleId}>{name}</Heading>
       <p>
         {Math.round(weather.tempC)}
         {TEMPERATURE_LABELS[units]}
