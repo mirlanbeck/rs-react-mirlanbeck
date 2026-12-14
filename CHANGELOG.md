@@ -162,3 +162,43 @@
 - **Decision & justification:** The student stubbed `fetch` with `vi.stubGlobal` for the api module tests. Justification still owed.
 - **Concepts explained:** a test file only runs if its name matches Vitest's include pattern (`*.test.*` / `*.spec.*`).
 - **TODO:** rename to `openMeteo.test.ts` and re-check coverage; the `cause` test sits in the `fetchCurrentWeather` describe but calls `geocodeCity`; decide whether the abort test proves that a stale response can't overwrite a newer one.
+
+## 2026-12-14 — Saved locations: `useState` vs `useReducer`
+
+- **Did:** Chose the state tool for the `SavedLocation[]` collection (no code yet).
+- **Options considered:** `useState` vs `useReducer`. Criteria: how many places update the array (add, remove, refetch start, success, failure); where the per-item `idle → loading → success/error` lifecycle is written; how to test the update logic without rendering; how each fits a `useLocalStorage` hook. Reading: `docs/hooks.md` → _Basic Hooks_ (`useState`), _Advanced Hooks_ (`useReducer`).
+- **Decision & justification:** `useReducer`. Consistency: "useState — five operations in five handlers, while with useReducer the array is changed in one place." Lifecycle: "useState spread through handlers, useReducer in one place." Testability: "reducer — clean function; useState cumbersome." (The student also noted that the spec recommends `useReducer`; the reasons above are their own.)
+- **Concepts explained:** —
+- **TODO:** answer the persistence criterion (how the reducer's state reaches `useLocalStorage`); list the action names and payloads.
+
+## 2026-12-15 — Saved locations: reducer actions (design)
+
+- **Did:** The student sketched the reducer actions (no code yet).
+- **Options considered:** for each action, the payload and what it changes in the array.
+- **Decision & justification:** `added` { id, name, latitude, longitude, units, weather? } (no status or error) appends a new item. `removed` { id } returns the array without that item. `refetchStarted` { id }: status → loading, error cleared, weather kept; "no duplicate requests". `refetchSucceeded` { id, weather }: status → success, weather replaced, error cleared. `refetchFailed` { id, error }: status → error, error set, "old weather kept as cached data".
+- **Concepts explained:** a pure reducer: `(state, action) → newState`, with no side effects, so it can be tested by calling it directly.
+- **TODO:** the initial `status` of an added item; adding the same place twice; actions for an `id` that is no longer in the list; where "no duplicate requests" is enforced; where `id` and `fetchedAt` are created; persistence (initial load and saving).
+
+## 2026-12-15 — Saved locations, persistence, per-item refetch (review)
+
+- **Did:** The student added `savedLocationsReducer` (5 actions, with tests), `useLocalStorage`, `useSavedLocations` (reducer initialised lazily from storage with `hydrate`; persists without `status`/`error`), `useRefetchLocation` (an effect per item that runs while `status === 'loading'` and aborts in cleanup), the `SavedLocations` and `SavedLocationItem` components, `utils/errorMessage`, a `headingLevel` prop on `WeatherCard`, and "Save to list" in `App`. This code was written before the 6 open design questions were answered in words. Review: 67 tests in 11 files pass; coverage 97% statements / 91.5% branches; lint, format and `tsc` are clean.
+- **Options considered:** the 6 open questions from the actions design. The code answers each one: an added item's status is `success` if it has weather, otherwise `idle`; duplicates are matched by coordinates + units and ignored; an unknown or non-loading `id` leaves the state unchanged; the reducer ignores `refetchStarted` while loading and the button is disabled; `id` comes from `crypto.randomUUID()` in `App` and `fetchedAt` from the API layer; storage is loaded through the `useReducer` `init` argument and saved by an effect.
+- **Decision & justification:** Deferred by student: "I will come later with responses". The reasons for these 6 choices are to be given in their own words.
+- **Concepts explained:** —
+- **TODO:** justifications for the 6 choices. Review findings: (1) `hydrate` doesn't validate `weather`, so a corrupted stored `weather` (e.g. `{}`) reaches `WeatherCard`, where `new Date(undefined).toISOString()` throws during render; (2) `useLocalStorage` uses `JSON.parse(raw) as T`, a type assertion that is only safe when `T` is `unknown`; (3) `toMessage` in `useCurrentWeather` duplicates `utils/toErrorMessage`; (4) the file names `useRefetchLocations.test.ts` and `useRefetchLocation.ts` don't match. Still missing: Feature 7 Error Boundary + test button, deployment, the `<h1>` placeholder text.
+
+## 2026-12-15 — Error Boundary + crash test button (review)
+
+- **Did:** The student added a class `ErrorBoundary` (`getDerivedStateFromError` sets `hasError`; `componentDidCatch` logs the error and component stack with `console.error`; takes a `fallback` prop) and `CrashTestButton` (sets state on click, then throws during render). In `App`, both `SavedLocations` and `CrashTestButton` are inside one boundary, whose fallback is "Saved locations could not be shown." The student reported the corrupted-`weather` bug as eliminated. Review: `hydrate` still doesn't validate `weather`, so the data is still accepted; the boundary now contains the crash to the saved-list region instead of blanking the app. 67 tests pass and lint is clean, but there are no tests yet for `ErrorBoundary` or `CrashTestButton`.
+- **Options considered:** boundary placement (whole app / saved list / each item / several); what the fallback shows and how the user recovers; what is logged vs shown; how the test button throws during render. Reading: `docs/README.md` → the Error Boundary link.
+- **Decision & justification:** Unresolved (not the student's call yet): the code was written before the placement question was answered; the reason is owed.
+- **Concepts explained:** containing a render error (boundary) vs preventing it (validating on load); an error thrown in an event handler isn't caught by a boundary.
+- **TODO:** the placement reason; a recovery path in the fallback; validate `weather` in `hydrate`; tests for the boundary and the crash button; the 6 design reasons from the previous entry.
+
+## 2026-12-15 — Error Boundary: `renderFallback` render prop
+
+- **Did:** The student changed the `fallback: ReactNode` prop to `renderFallback: (reset) => ReactNode` and added a `reset` method that clears `hasError`, which gives the fallback a recovery path. They added `ErrorBoundary.test.tsx`. 75 tests in 12 files pass; lint and format are clean.
+- **Options considered:** a `fallback` element prop vs a `renderFallback` function prop.
+- **Decision & justification:** `renderFallback`: "a render prop: the boundary calls it as a function rather than mounting it as a component, so no new component type is created per render. The render prefix states that and matches the lint rule's convention."
+- **Concepts explained:** a function prop lets the boundary pass values (here `reset`) into the fallback, which a ready-made element prop can't receive.
+- **TODO:** the boundary-placement reason; validate `weather` in `hydrate`; the 6 design reasons.
