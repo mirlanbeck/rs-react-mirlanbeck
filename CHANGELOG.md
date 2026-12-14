@@ -120,3 +120,21 @@
 - **Decision & justification:** Helper: "removes repetitive code, tests run." `toBeInvalid()` is behaviour: "a screen-reader user hears 'invalid' — aria-invalid is part of what the form tells the user." The test that covered behaviours 1 and 4 was split so each name says what broke. The `if` inside a test was removed. Uncovered branch `UnitsSelect.tsx:15` left uncovered: "user can't select other values."
 - **Concepts explained:** Arrange / Act / Assert; `vi.fn()` with `toHaveBeenCalledTimes` / `toHaveBeenCalledWith`; `await` on every `user-event` action; `getBy` throws when nothing matches, `queryBy` returns `null`; a guard assertion proves something disappeared and didn't just never appear; logic inside a test is a warning sign.
 - **TODO:** — (`pnpm format:fix` done; tests, lint and format all pass.)
+
+## 2026-12-14 — Planning: stale search responses (Feature 6 cleanup)
+
+- **Did:** Checked the spec for Open-Meteo request code (there is none: `TASK.md` only suggests the API and says what the requests must do). Planned how to handle a search that is replaced by a newer one (no code yet).
+- **Options considered:** test case: search "Oslo", then "Paris" before the first response arrives. Ways to handle the old response: ignore it with a flag, or abort it with `AbortController`. Criterion: Feature 6 says to abort or ignore stale responses, with no state updates after unmount and no duplicate requests. Reading: `docs/hooks.md` → _Basic Hooks_ (`useEffect`), Open-Meteo docs.
+- **Decision & justification:** Abort: "both requests would be in process, whichever finishes last would win. AbortSignal will be needed to pass in the fetch functions and pass to both requests" (the geocoding and the forecast request).
+- **Concepts explained:** without cleanup, two searches race and the last response to arrive wins, not the last search.
+- **Controller placement settled:** "The effect creates the controller; cleanup aborts it on re-run or unmount."
+- **Aborted fetch settled:** "An aborted fetch rejects, so nothing after the await runs and control jumps to catch (and finally). That rejection is expected, not a failure: if catch handled it like any error, the stale request would show an error and overwrite the new request's loading state." Plan: the first line of `catch` returns early when `controller.signal.aborted` is true, so a cancelled request updates no state and logs nothing.
+- **TODO:** write the effect (no fetch or effect code is in `src/` yet). Check what `finally` does on an aborted request: it still runs, so it must not clear the newer search's loading state.
+
+## 2026-12-14 — Testing strategy: `WeatherCard`
+
+- **Did:** Listed the behaviours of `WeatherCard` to test (no tests yet).
+- **Options considered:** criterion carried over from the `SearchBar` strategy: what the user sees vs an implementation detail. Reading: RTL Guiding Principles, About Queries.
+- **Decision & justification:** Behaviours the user sees: "name, rounded temperature with unit, weather description, updated time."
+- **Concepts explained:** —
+- **TODO:** choose inputs that prove each behaviour (rounding, both units, an unknown code), and decide how to make the time assertion independent of locale and time zone.
