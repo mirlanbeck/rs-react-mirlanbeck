@@ -1,20 +1,25 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
 import SearchBar from './components/SearchBar';
-import type { Units } from './types';
+import WeatherCard from './components/WeatherCard';
+import { useCurrentWeather } from './hooks/useCurrentWeather';
 
 export function App() {
-  const onSearch = (city: string, units: Units): void => console.log(city, units);
+  const { state, search } = useCurrentWeather();
+
   return (
     <main>
       <h1>Weather Dashboard — start here</h1>
-      <SearchBar onSearch={onSearch} />
+      <SearchBar onSearch={search} />
+      <section aria-label="Search result">
+        <output>{state.status === 'loading' ? 'Loading…' : ''}</output>
+        {state.status === 'error' && <p role="alert">{state.error}</p>}
+        {state.status === 'success' && (
+          <WeatherCard
+            name={state.result.name}
+            units={state.result.units}
+            weather={state.result.weather}
+          />
+        )}
+      </section>
     </main>
   );
 }
