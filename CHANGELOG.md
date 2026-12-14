@@ -138,3 +138,27 @@
 - **Decision & justification:** Behaviours the user sees: "name, rounded temperature with unit, weather description, updated time."
 - **Concepts explained:** —
 - **TODO:** choose inputs that prove each behaviour (rounding, both units, an unknown code), and decide how to make the time assertion independent of locale and time zone.
+
+## 2026-12-14 — `WeatherCard` tests: inputs and update time
+
+- **Did:** The student wrote 7 behaviour tests in `WeatherCard.test.tsx`. They cover the heading, the article named after the location, rounding (`-3.7` → `-4°C`), the `°F` unit, a known weather code, an unknown code (`999` → "Unknown weather"), and the `<time>` element's `dateTime`. All tests pass.
+- **Options considered:** how to test the update time without depending on the machine's locale or time zone: (1) build the expected string in the test with `toLocaleTimeString`, (2) fix the locale and time zone for the test run and assert a literal, (3) assert the ISO `dateTime` attribute and leave the visible text unchecked. Criteria: does it catch a real bug in what the user sees; does it pass on any machine and in CI; can a test that copies the component's logic still fail when that logic is wrong. Reading: RTL Guiding Principles, About Queries.
+- **Decision & justification:** Keep the `dateTime` check: "visible time depends on machine locale." The student classified the `dateTime` check (found with `container.querySelector("time")`) as "not a behaviour, users does not see that." They accept that the visible "Updated HH:MM" text is not tested.
+- **Concepts explained:** `dateTime` is machine-readable meaning that browsers, search engines and some assistive tech read, but sighted users don't; a test that copies the implementation's logic can't catch a bug in that logic.
+- **TODO:** The lint warning about `onSearch` in `App.tsx:12` is still open. (Format check now passes.)
+
+## 2026-12-14 — Search fetch: `api/openMeteo.ts` + `useCurrentWeather` (review)
+
+- **Did:** The student added `src/api/openMeteo.ts` (geocoding and forecast fetches that take an `AbortSignal` and parse the `unknown` JSON with type guards) and `src/hooks/useCurrentWeather.ts` (an effect keyed on `query` that aborts in cleanup and returns early in `catch` when aborted, with no `finally`). `App` now holds `query` in `useState` and renders the loading, error and success states. The code was written before the custom-hook question was answered. Reviewed: tests pass (13), format is clean, `tsc` is clean. Lint shows 2 errors (`set-state-in-effect` at `useCurrentWeather.ts:34`, `prefer-tag-over-role` at `App.tsx:21`) and 1 warning (`preserve-caught-error` at `openMeteo.ts:22`). Coverage is below the bar: 44% statements, with no tests for the api module or the hook. The old `onSearch` lint warning is gone.
+- **Options considered:** custom-hook boundary: keep the effect inline in `App` or extract it into a hook. Criteria: reusability, testability. Reading: `docs/hooks.md` → _Custom Hooks_.
+- **Decision & justification:** Pending: the student extracted the hook and still owes the one-line justification.
+- **Concepts explained:** —
+- **TODO:** justify the hook extraction; fix the 2 lint errors; choose how to mock the network in tests and raise coverage above 80%.
+
+## 2026-12-14 — Lint fixes and tests for the search fetch (review)
+
+- **Did:** The student fixed all 3 lint findings. `loading` is now set in the `search` event handler instead of the effect (`useCurrentWeather` returns `{ state, search }`). The loading message uses `<output>` instead of `role="status"`. The network error keeps the original through `{ cause }`. Tests were added for the hook (5, using `renderHook` with `vi.mock` on the api module, including abort on re-search and on unmount), for `App` (3), and for `openMeteo` (7, stubbing global `fetch`). Review: lint, format and `tsc` are clean; 21 tests pass. But the api tests are in `src/api/openMeteo.text.ts` (typo for `.test.ts`), so Vitest never runs them: `openMeteo.ts` is at 5% coverage and the total is 61% statements, below the 80% bar.
+- **Options considered:** for testing `openMeteo.ts` itself: stub global `fetch`, since `vi.mock` on the module skips its own code.
+- **Decision & justification:** The student stubbed `fetch` with `vi.stubGlobal` for the api module tests. Justification still owed.
+- **Concepts explained:** a test file only runs if its name matches Vitest's include pattern (`*.test.*` / `*.spec.*`).
+- **TODO:** rename to `openMeteo.test.ts` and re-check coverage; the `cause` test sits in the `fetchCurrentWeather` describe but calls `geocodeCity`; decide whether the abort test proves that a stale response can't overwrite a newer one.
