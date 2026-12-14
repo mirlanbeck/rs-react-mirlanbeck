@@ -202,3 +202,27 @@
 - **Decision & justification:** `renderFallback`: "a render prop: the boundary calls it as a function rather than mounting it as a component, so no new component type is created per render. The render prefix states that and matches the lint rule's convention."
 - **Concepts explained:** a function prop lets the boundary pass values (here `reset`) into the fallback, which a ready-made element prop can't receive.
 - **TODO:** the boundary-placement reason; validate `weather` in `hydrate`; the 6 design reasons.
+
+## 2026-12-15 — Error Boundary placement and recovery
+
+- **Did:** No code change. Checked the committed placement: one `ErrorBoundary` per saved item inside `SavedLocations` (keyed by `location.id`, the fallback names the location and offers Remove), and a separate boundary around `CrashTestButton` in `App` (the fallback offers "Reset demo"). This replaces the earlier review note that said a single boundary wrapped the list and the crash button: that described an earlier working copy.
+- **Options considered:** whole app / saved list / each item / several; how the fallback recovers (reset vs changing the data).
+- **Decision & justification:** Render prop: "so the boundary can pass reset into it, which gives the user a way to recover instead of a dead end." Placement: "Each saved location has its own boundary because its data is read back from localStorage and may be corrupted, so one bad item shows a fallback with Remove while search and the other locations keep working; the crash demo has a separate boundary so it never hides real data." Recovery: "Reset only clears the boundary's flag; the broken data is still in props, so the next render throws again. Recovery has to change the data, which is why the per-item fallback offers Remove instead of reset."
+- **Concepts explained:** a JSX element passed as a prop is a description, not a new component type; the real gain of a function prop is passing values into the fallback.
+- **TODO:** decide whether `hydrate` should also validate `weather` (prevent vs contain); the 6 reducer design reasons; the duplicate `toMessage`; the `<h1>` placeholder; deploy.
+
+**2026-12-15 — Note:** The student restated the `useReducer` choice in one line: "five kinds of updates touch one array, so a reducer keeps every transition in one pure function I can test without rendering." The 6 design reasons from the 2026-12-15 review are still owed.
+
+**2026-12-15 — Note:** Reducer design principle, in the student's words: "Actions as events: components dispatch what happened (refetchStarted, refetchSucceeded), and the reducer decides how state changes." The 6 specific design reasons (initial status, duplicates, stale ids, duplicate requests, where `id`/`fetchedAt` are created, persistence) are still owed.
+
+**2026-12-15 — Note:** Stale ids and duplicate requests (questions 3 and 4), in the student's words: "Lifecycle guards: refetchStarted is ignored while loading, and late results are ignored unless the item is loading, which prevents double requests and stale overwrites." Still owed: why the button is also disabled, initial status, duplicates, where `id`/`fetchedAt` are created, persistence.
+
+**2026-12-15 — Note:** Duplicates (question 2), in the student's words: "a location counts as a duplicate when coordinates and units match, so the same city in °C and °F can both be saved." Still owed: why the button is also disabled, initial status, where `id`/`fetchedAt` are created, persistence.
+
+**2026-12-15 — Note:** Units per location, in the student's words: "units are stored with each saved location, so a refetch uses the units it was saved with, not the current select." Still owed: why the button is also disabled, initial status, where `id`/`fetchedAt` are created, persistence.
+
+**2026-12-15 — Note:** Persistence (question 6), in the student's words: "only user data is saved; status and error are dropped and rebuilt on load, so nothing gets stuck in loading after a reload." Still owed: why the refetch button is also disabled, the initial status of an added item, where `id`/`fetchedAt` are created.
+
+**2026-12-15 — Note:** Disabled refetch button, in the student's words: "The reducer guard keeps state correct, but a clickable button that silently does nothing is confusing; disabling it shows the user a refetch is already in progress." Still owed: the initial status of an added item, where `id`/`fetchedAt` are created.
+
+**2026-12-15 — Note:** Purity (where `id`/`fetchedAt` are created), in the student's words: "The reducer must be pure: same state and action, same result. Generating ids or timestamps inside would make every call different, so toEqual couldn't predict the output; they're created where the event happens and passed in the action." Still owed: the initial status of an added item (`success` with weather vs `idle`).
