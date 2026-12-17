@@ -19,7 +19,7 @@ export function App() {
 
   return (
     <main>
-      <h1>Weather Dashboard — start here</h1>
+      <h1>Weather Dashboard</h1>
       <SearchBar onSearch={search} />
       <section aria-label="Search result">
         <output>{state.status === 'loading' ? 'Loading…' : ''}</output>
