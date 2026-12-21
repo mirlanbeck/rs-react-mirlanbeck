@@ -37,3 +37,20 @@
   - "Nothing found" links: on page > 1 keep the search and go to page 1; on page 1 offer "Clear search", otherwise the user would see "Nothing found" again.
 - **Concepts explained:** race conditions and aborting in effect cleanup; `replace` vs push in history; type assertion vs runtime validation. Student explained back: `key` in the effect deps is derived from `page`/`search`, so it adds no extra runs; it stays because the effect uses it and exhaustive-deps requires it. A test for About must assert the page's own content, not the always-visible nav.
 - **TODO:** check editor format-on-save vs oxfmt (formatting broke twice); search control with page reset (Feature 5); details route (Feature 4).
+
+## 2026-12-21 — Search control (Feature 5)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** When search reaches the URL: on submit (Enter/button) vs on every keystroke (optionally debounced). How the URL is updated: `setSearchParams` vs `<Form>`/`navigate`; `replace` vs push. Criteria: number of API requests, Back button behavior after typing, guaranteed reset to `page=1`, direct visit with `?search=` keeping the input text. Reading: docs/router.md → `useSearchParams`, Hooks.
+- **Decision & justification:**
+  - Debounced input (400 ms) plus immediate search on Enter: one API request after the user pauses typing instead of one per letter, and Enter is optional.
+  - `setSearchParams` with `replace`: `<Form>` needs data mode; `replace` avoids a history entry per letter. Params are rebuilt as `{ page: '1', search }`, so the page always resets to 1. The input's initial value comes from the URL, so a shared `?search=` link keeps the text.
+- **Concepts explained:** —
+- **TODO:** answer edge cases before coding: what `replace` does to the pre-search entry; keeping the input in sync when the URL changes from outside (Back, "Clear search", nav link); a pending debounce when Enter is pressed and on unmount.
+
+## 2026-12-21 — Search control implemented (Feature 5)
+
+- **Did:** Student added `useDebouncedSearch` (field state, 400 ms debounce via effect cleanup, `applyNow` for Enter/button) and `SearchForm` (`<search>` landmark, `type="search"`, `aria-label`). Params are rebuilt as `{ page: '1', search }`; an empty search removes the param. After review: the first search is a push and later edits are a replace (`replace: urlSearch !== ''`), so Back returns to the pre-search page; the URL search is trimmed, so a link like `?page=3&search=%20rick` no longer resets the page by itself. Tests: debounce, Enter, clearing, field sync after "Clear search", history after first search, spaces in the link. Lint, format, typecheck pass; 17 tests, coverage 98.8% statements / 93% branches.
+- **Options considered:** see the decision entry above. After review: always `replace` vs push for the first search and replace after it.
+- **Decision & justification:** Push for the first search, replace after it: with `replace` only, the pre-search entry (`?page=3`) was lost; edits after the first search still don't add an entry per letter. Trim the URL value: otherwise a shared link with spaces reset the page after 400 ms without any typing.
+- **Concepts explained:** syncing state with a changing value during render (store the previous value and compare) instead of an effect; effect cleanup order when dependencies change; push vs replace in history. Student explained back: on Enter, `setSearchParams` changes the URL, `urlSearch` changes, cleanup of the old effect clears the timer, and the new effect exits because `trimmed === urlSearch`.
