@@ -1,7 +1,8 @@
 import { Link, Navigate, Outlet, useSearchParams } from 'react-router';
 import { Pagination } from '../components/Pagination';
+import { SearchForm } from '../components/SearchForm';
 import { useCharacters } from '../hooks/useCharacters';
-import { getPageHref, parsePage } from '../utils/pagination';
+import { getPageHref, parsePage, parseSearch } from '../utils/pagination';
 
 interface CharacterListProps {
   page: number;
@@ -49,7 +50,7 @@ function CharacterList({ page, search }: CharacterListProps) {
 export function CharactersPage() {
   const [searchParams] = useSearchParams();
   const page = parsePage(searchParams.get('page'));
-  const search = searchParams.get('search') ?? '';
+  const search = parseSearch(searchParams);
 
   // Missing or invalid ?page (/, ?page=abc, ?page=-5): fix the URL without a new history entry.
   if (page === null) {
@@ -59,6 +60,7 @@ export function CharactersPage() {
   return (
     <>
       <h1>Character catalog</h1>
+      <SearchForm />
       <div>
         <section>
           <CharacterList page={page} search={search} />
