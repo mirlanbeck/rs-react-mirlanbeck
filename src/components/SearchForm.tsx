@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch';
+import styles from './SearchForm.module.css';
 
 export function SearchForm() {
   const { value, setValue, applyNow } = useDebouncedSearch();
@@ -11,8 +12,9 @@ export function SearchForm() {
 
   return (
     <search>
-      <form onSubmit={handleSubmit}>
+      <form className={styles.form} onSubmit={handleSubmit}>
         <input
+          className={styles.input}
           type="search"
           name="search"
           value={value}
@@ -22,7 +24,9 @@ export function SearchForm() {
           aria-label="Search characters"
           placeholder="Search by name"
         />
-        <button type="submit">Search</button>
+        <button className={styles.button} type="submit">
+          Search
+        </button>
       </form>
     </search>
   );

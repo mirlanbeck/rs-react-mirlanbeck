@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useCharacter } from '../hooks/useCharacter';
 import { parseId } from '../utils/pagination';
+import styles from './CharacterDetails.module.css';
 
 interface CharacterInfoProps {
   id: number;
@@ -10,20 +11,24 @@ function CharacterInfo({ id }: CharacterInfoProps) {
   const { isLoading, data, error } = useCharacter(id);
 
   if (isLoading) {
-    return <p>Loading details…</p>;
+    return <p className={styles.message}>Loading details…</p>;
   }
   if (error) {
-    return <p role="alert">Something went wrong: {error}</p>;
+    return (
+      <p className={styles.error} role="alert">
+        Something went wrong: {error}
+      </p>
+    );
   }
   if (!data) {
-    return <p>Character not found.</p>;
+    return <p className={styles.message}>Character not found.</p>;
   }
 
   return (
     <>
-      <h2>{data.name}</h2>
-      <img src={data.image} alt={data.name} width={200} height={200} />
-      <dl>
+      <img className={styles.photo} src={data.image} alt={data.name} width={300} height={300} />
+      <h2 className={styles.title}>{data.name}</h2>
+      <dl className={styles.fields}>
         <dt>Status</dt>
         <dd>{data.status}</dd>
         <dt>Species</dt>
@@ -45,11 +50,17 @@ export function CharacterDetails() {
   const [searchParams] = useSearchParams();
 
   return (
-    <aside aria-label="Character details">
+    <aside className={styles.panel} aria-label="Character details">
       {/* Back to the list with the same page and search. */}
-      <Link to={`/?${searchParams.toString()}`}>Close</Link>
+      <Link className={styles.close} to={`/?${searchParams.toString()}`}>
+        <span aria-hidden="true">✕</span> Close
+      </Link>
       {/* Invalid id (/character/abc): no request, the list next to it keeps working. */}
-      {id === null ? <p>Character not found.</p> : <CharacterInfo id={id} />}
+      {id === null ? (
+        <p className={styles.message}>Character not found.</p>
+      ) : (
+        <CharacterInfo id={id} />
+      )}
     </aside>
   );
 }

@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { getPageHref } from '../utils/pagination';
+import styles from './Pagination.module.css';
 
 interface PaginationProps {
   page: number;
@@ -11,28 +12,24 @@ export function Pagination({ page, totalPages }: PaginationProps) {
   const [searchParams] = useSearchParams();
 
   return (
-    <nav aria-label="Pagination">
+    <nav className={styles.pagination} aria-label="Pagination">
       {page > 1 && (
         <Link
-          to={{
-            pathname: '/',
-            search: getPageHref(searchParams, page - 1),
-          }}
+          className={styles.link}
+          to={{ pathname: '/', search: getPageHref(searchParams, page - 1) }}
         >
-          Previous
+          <span aria-hidden="true">← </span>Previous
         </Link>
       )}
-      <span>
+      <span className={styles.info}>
         Page {page} of {totalPages}
       </span>
       {page < totalPages && (
         <Link
-          to={{
-            pathname: '/',
-            search: getPageHref(searchParams, page + 1),
-          }}
+          className={styles.link}
+          to={{ pathname: '/', search: getPageHref(searchParams, page + 1) }}
         >
-          Next
+          Next<span aria-hidden="true"> →</span>
         </Link>
       )}
     </nav>
