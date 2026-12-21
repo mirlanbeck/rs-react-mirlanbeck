@@ -2,37 +2,47 @@ import { render } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { App } from '../App';
 
+function makeCharacter(id: number, name: string) {
+  return {
+    id,
+    name,
+    status: 'Alive',
+    species: 'Human',
+    gender: 'Male',
+    image: '',
+    origin: { name: 'Earth (C-137)' },
+    location: { name: 'Citadel of Ricks' },
+  };
+}
+
 function makeResponse(page: number, pages = 3) {
   return {
     info: { count: pages * 2, pages, next: null, prev: null },
     results: [
-      {
-        id: page * 10 + 1,
-        name: `Rick ${page}`,
-        status: 'Alive',
-        species: 'Human',
-        image: '',
-      },
-      {
-        id: page * 10 + 2,
-        name: `Morty ${page}`,
-        status: 'Alive',
-        species: 'Human',
-        image: '',
-      },
+      makeCharacter(page * 10 + 1, `Rick ${page}`),
+      makeCharacter(page * 10 + 2, `Morty ${page}`),
     ],
   };
 }
 
-export function mockFetch(status = 200) {
+function jsonResponse(body: unknown, status: number) {
+  return new Response(status === 200 ? JSON.stringify(body) : '{"error":"x"}', { status });
+}
+
+/**
+ * Fakes the Rick & Morty API.
+ * `/api/character?page=N` → list (status `listStatus`), `/api/character/:id` → "Details N" (status `detailStatus`).
+ */
+export function mockFetch(listStatus = 200, detailStatus = 200) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = new URL(String(input));
+    const detailMatch = /\/character\/(\d+)$/u.exec(url.pathname);
+    if (detailMatch) {
+      const id = Number(detailMatch[1]);
+      return Promise.resolve(jsonResponse(makeCharacter(id, `Details ${id}`), detailStatus));
+    }
     const page = Number(url.searchParams.get('page'));
-    return Promise.resolve(
-      new Response(status === 200 ? JSON.stringify(makeResponse(page)) : '{"error":"x"}', {
-        status,
-      }),
-    );
+    return Promise.resolve(jsonResponse(makeResponse(page), listStatus));
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;

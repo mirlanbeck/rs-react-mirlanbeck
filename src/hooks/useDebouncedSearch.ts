@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { parseSearch } from '../utils/pagination';
 
 export const SEARCH_DEBOUNCE_MS = 400;
 
-function buildSearchParams(value: string): URLSearchParams {
-  // A new search always starts from page 1.
+/** A new search always starts from page 1 and goes to the list `/`, which also closes open details. */
+function buildSearchTarget(value: string) {
   const next = new URLSearchParams({ page: '1' });
   if (value) {
     next.set('search', value);
   }
-  return next;
+  return { pathname: '/', search: `?${next.toString()}` };
 }
 
 /** Search field state that is written to the URL `?search=` after a pause in typing, or right away on submit. */
 export function useDebouncedSearch() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   // Trimmed (parseSearch): a link like ?search=%20rick must not trigger a search and a page reset by itself.
   const urlSearch = parseSearch(searchParams);
 
@@ -39,7 +40,7 @@ export function useDebouncedSearch() {
       return;
     }
     const timerId = setTimeout(() => {
-      setSearchParams(buildSearchParams(trimmed), {
+      void navigate(buildSearchTarget(trimmed), {
         replace: shouldReplace,
       });
     }, SEARCH_DEBOUNCE_MS);
@@ -48,12 +49,12 @@ export function useDebouncedSearch() {
     return () => {
       clearTimeout(timerId);
     };
-  }, [trimmed, urlSearch, shouldReplace, setSearchParams]);
+  }, [trimmed, urlSearch, shouldReplace, navigate]);
 
   /** Enter or the button: search right away, without waiting for the delay. */
   function applyNow() {
     if (trimmed !== urlSearch) {
-      setSearchParams(buildSearchParams(trimmed), {
+      void navigate(buildSearchTarget(trimmed), {
         replace: shouldReplace,
       });
     }
