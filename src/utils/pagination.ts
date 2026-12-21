@@ -13,3 +13,8 @@ export function getPageHref(searchParams: URLSearchParams, page: number): string
   next.set('page', String(page));
   return `?${next.toString()}`;
 }
+
+/** Reads `?search=` the same way everywhere: missing → '', surrounding spaces removed. */
+export function parseSearch(searchParams: URLSearchParams): string {
+  return (searchParams.get('search') ?? '').trim();
+}
