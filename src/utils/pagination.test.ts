@@ -1,4 +1,4 @@
-import { getPageHref, parsePage, parseSearch } from './pagination';
+import { getPageHref, parseId, parsePage, parseSearch } from './pagination';
 
 describe('pagination utils', () => {
   it('parses only positive whole numbers', () => {
@@ -18,5 +18,12 @@ describe('pagination utils', () => {
   it('reads the search trimmed, or an empty string', () => {
     expect(parseSearch(new URLSearchParams('search=%20rick%20'))).toBe('rick');
     expect(parseSearch(new URLSearchParams('page=1'))).toBe('');
+  });
+
+  it('parses a character id the same way as a page', () => {
+    expect(parseId('5')).toBe(5);
+    expect(parseId('')).toBeNull();
+    expect(parseId('abc')).toBeNull();
+    expect(parseId('0')).toBeNull();
   });
 });

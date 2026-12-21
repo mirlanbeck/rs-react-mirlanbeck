@@ -1,10 +1,20 @@
-/** Returns a positive whole page number, or `null` if the URL value is missing or invalid. */
-export function parsePage(value: string | null): number | null {
-  if (value === null || !/^\d+$/u.test(value)) {
+/** Returns a positive whole number, or `null` if the URL value is missing or invalid. */
+function parsePositiveInt(value: string | null | undefined): number | null {
+  if (value === null || value === undefined || !/^\d+$/u.test(value)) {
     return null;
   }
-  const page = Number(value);
-  return page >= 1 ? page : null;
+  const number = Number(value);
+  return number >= 1 ? number : null;
+}
+
+/** `?page=`: a positive whole number, or `null` (then the page redirects to `?page=1`). */
+export function parsePage(value: string | null): number | null {
+  return parsePositiveInt(value);
+}
+
+/** `/character/:id`: a positive whole number, or `null` (then the details panel shows "not found"). */
+export function parseId(value: string | undefined): number | null {
+  return parsePositiveInt(value);
 }
 
 /** Builds `?page=N` and keeps every other query param (for example `search`). */
