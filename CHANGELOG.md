@@ -56,3 +56,22 @@
 - **Concepts explained:** syncing state with a changing value during render (store the previous value and compare) instead of an effect; effect cleanup order when dependencies change; push vs replace in history. Student explained back: on Enter, `setSearchParams` changes the URL, `urlSearch` changes, cleanup of the old effect clears the timer, and the new effect exits because `trimmed === urlSearch`.
 - **Follow-up:** Student added `parseSearch` in src/utils/pagination.ts, so the page and the search hook read `?search=` the same way (trimmed). Before, the field showed `rick` while the request used ` rick`.
 - **Follow-up:** Tests split by feature: shared helpers in src/test/test-utils.tsx, tests next to the code they cover (CharactersPage.test.tsx, SearchForm.test.tsx, pagination.test.ts), App.test.tsx only for routes.
+
+## 2026-12-21 — Test organization
+
+- **Did:** Split tests next to the code: `CharactersPage.test.tsx`, `SearchForm.test.tsx`, `CharacterDetails.test.tsx`, `pagination.test.ts`; shared helpers in `src/test/test-utils.tsx`; `App.test.tsx` only for routes (About, 404). Excluded `src/test/**` from coverage.
+- **Decision & justification:** Tests are integration tests (full app + router + mocked `fetch`) grouped by feature: they catch wiring bugs (URL → request → list). Helpers excluded from coverage so the number reflects app code only.
+
+## 2026-12-21 — Master-detail via Outlet (Feature 4)
+
+- **Did:** Tests first (10 of 11 new tests failing), then code. Route `character/:id` nested in `/`, `CharacterDetails` rendered via `Outlet` beside the list; `fetchCharacter`, `useCharacter`, generic `useFetch`, `parseId`. All 30 tests pass, coverage 99%. Implementation drafted with AI help at my request (deadline); I reviewed and integrated it.
+- **Options considered:** separate hook vs generic hook vs fetch in component; `Link` vs `navigate(-1)` for close; keep vs close details on page/search change; invalid id: message vs 404 page vs redirect.
+- **Decision & justification:**
+  - Generic `useFetch<T>(key, load)`: abort + stale-response logic written once; `T` inferred from `load`, no `any`.
+  - Open and close with `Link` keeping `page`/`search`: `navigate(-1)` would leave the site after a direct link.
+  - First opened card pushes, switching cards replaces: 10 cards = one history entry.
+  - Details close on page change and new search: the selected character may not be in the new list.
+  - Invalid id → "Character not found" inside the panel: unlike `page`, an id has no sensible default; the list keeps working.
+  - Missing `page` on `/character/5` → redirect keeps the pathname: `?page` always in the URL without closing details.
+- **Concepts explained:** `useEffectEvent` in `useFetch`: `load` is a new function every render, so as a dependency it would re-run the effect after each render (fetch → setState → render → new load → fetch…, an endless request loop); `useEffectEvent` always calls the latest `load` without being a dependency, so the effect re-runs only when `key` changes.
+- **TODO:** E2E specs (Feature 9): pagination, open/close details, search, 404.
