@@ -75,3 +75,11 @@
   - Missing `page` on `/character/5` → redirect keeps the pathname: `?page` always in the URL without closing details.
 - **Concepts explained:** `useEffectEvent` in `useFetch`: `load` is a new function every render, so as a dependency it would re-run the effect after each render (fetch → setState → render → new load → fetch…, an endless request loop); `useEffectEvent` always calls the latest `load` without being a dependency, so the effect re-runs only when `key` changes.
 - **TODO:** E2E specs (Feature 9): pagination, open/close details, search, 404.
+
+## 2026-12-21 — Styling
+
+- **Did:** Student added CSS Modules per component (RootLayout, CharactersPage, CharacterDetails, Pagination, SearchForm, InfoPage for About/404) and a global `src/index.css` imported in main.tsx. List rendered as a card grid (`CharacterCard`) with a status dot; the selected card is highlighted and its link gets `aria-current`. Header with logo; "Characters" nav link stays active while details are open. Lint, format, typecheck pass; 30 tests pass.
+- **Options considered:** not discussed in this session (student's own choice).
+- **Decision & justification:** CSS Modules (built into Vite, scoped class names, no new dependency) + global index.css for variables and theme; no component libraries.
+- **Concepts explained:** —
+- **TODO:** —
