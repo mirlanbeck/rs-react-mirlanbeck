@@ -1,11 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import { App } from './App';
+import { screen } from '@testing-library/react';
+import { renderAt } from './test/test-utils';
 
-// Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
-// Replace / expand with real behavior tests as you build the app (see TASK.md, Feature 8).
-describe('App', () => {
-  it('renders the starting heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: /character catalog/iu })).toBeInTheDocument();
+describe('other routes', () => {
+  it('renders the About page', () => {
+    renderAt('/about');
+    expect(screen.getByRole('heading', { name: /about the author/iu })).toBeInTheDocument();
+  });
+
+  it('renders the 404 page for an unknown route', () => {
+    renderAt('/qwerty');
+    expect(screen.getByRole('heading', { name: /page not found/iu })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /back to main page/iu })).toBeInTheDocument();
   });
 });
