@@ -83,3 +83,31 @@
 - **Decision & justification:** CSS Modules (built into Vite, scoped class names, no new dependency) + global index.css for variables and theme; no component libraries.
 - **Concepts explained:** —
 - **TODO:** —
+
+## 2026-12-22 — E2E scope & structure (Feature 9)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** Page Object vs inline locators; one vs several spec files; real Rick & Morty API vs `page.route()` mocks; mock as a helper function vs a Playwright fixture (`test.extend`). Criteria: selector duplication, cost of markup changes, readability, stability, how precise assertions can be. Reading: Playwright docs → Page Object Models, Locators, Mock APIs.
+- **Decision & justification:**
+  - Inline locators, no Page Object: Page Object pays off when the same screens are used in dozens of tests; here it adds a layer to maintain with little benefit. A test reads in full (`getByRole('link', { name: 'Next' })` + URL check) without jumping to another file. Locators are by role and visible text, not CSS classes, so markup changes don't break them — the stability Page Object is usually introduced for.
+  - API mocked with `page.route` and test data: the real API can be unavailable and rate-limits requests (I saw "Something went wrong" while testing in the browser), and its data can change. Mocks make tests stable in CI and let me trigger 404 and an empty search on demand, which the real API can't do.
+  - E2E API mock is a Playwright fixture (`test.extend`, `auto: true`) in `e2e/fixtures.ts`: every test gets the mocked API without calling anything, and a test can override responses (e.g. 404) through the `api` fixture. Specs import `test`/`expect` from `./fixtures`.
+  - 6 small specs, 1–3 tests each (4 required journeys + 2 for the deploy requirement):
+    - `pagination.spec.ts`: `/` → list and "Page 1 of 3", URL `/?page=1`; Next → page 2, URL `/?page=2`; browser Back → page 1.
+    - `details.spec.ts`: click a name → details panel beside the list, URL `/character/1?page=1`; Close → panel gone, URL `/?page=1`.
+    - `search.spec.ts`: on `/?page=2` type "rick" → only Rick characters, URL `/?page=1&search=rick`; "zzzz" + Enter → "Nothing found", URL `/?page=1&search=zzzz`.
+    - `not-found.spec.ts`: `/qwerty` → "Page not found"; "Back to main page" → list, URL `/?page=1`.
+    - `navigation.spec.ts`: About in the menu → "About the author" and the RS School link, URL `/about`; Characters → list, URL `/?page=1`.
+    - `reload.spec.ts`: open `/character/1?page=2` and reload → details and page 2 stay, URL unchanged; same for `/about`.
+- **Concepts explained:** Playwright fixture (`test.extend`) vs a plain helper function.
+- **TODO:** write the specs; remove `e2e/example.spec.ts`. `reload.spec.ts` runs against `vite preview`, which has its own SPA fallback — the deploy host's fallback must still be checked on the live URL.
+
+## 2026-12-22 — E2E specs implemented (Feature 9)
+
+- **Did:** Student wrote `e2e/fixtures.ts` (auto fixture: `page.route` mock of the list, details and avatar images; 25 test characters, 10 per page; `api.listStatus` override) and 7 specs, 11 tests: pagination (Next/Previous, browser Back), details (open beside the list, Close keeps the query, unknown id), search (debounced filter resets page, "Nothing found" + Clear search), 404 with a link back, navigation menu, reload on nested URLs, API error. Removed `e2e/example.spec.ts`. After review: `e2e` added to tsconfig `include` (Playwright strips types without checking them); unused `detailStatus` override removed; API-error test moved from `not-found.spec.ts` to its own `errors.spec.ts`. All 11 E2E tests pass headless against `pnpm build && pnpm preview`; lint, format, typecheck, 30 unit tests pass.
+- **Options considered:** see the decision entry above. After review: tsconfig `include` vs a separate tsconfig for e2e; test the details override vs remove it.
+- **Decision & justification:**
+  - `e2e` in the shared tsconfig `include`: simpler.
+  - `detailStatus` removed: no test used it, and unit tests already cover the 500 for details.
+- **Concepts explained:** `exact: true` in locators: without it the name matches as a case-insensitive substring, so `'Characters'` also finds the "Character Catalog" logo (student explained); Playwright strict mode fails an action when a locator matches more than one element. The shared tsconfig includes `vitest/globals` types, so a missing `test`/`expect` import in a spec passes `tsc` but fails at runtime.
+- **TODO:** check SPA fallback on the deployed URL; CI must run `playwright install chromium`.
