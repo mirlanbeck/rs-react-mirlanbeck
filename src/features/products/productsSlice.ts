@@ -1,13 +1,23 @@
 import type { Product, ListState } from '../../types';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import type { RootState } from '../../app/store';
 
-export const fetchAllProducts = createAsyncThunk('products/fetchAllProducts', async () => {
-  const response = await fetch('https://fakestoreapi.com/products');
-  if (!response.ok) {
-    throw new Error(`Failed to load products: ${response.status}`);
-  }
-  return (await response.json()) as Product[];
-});
+export const fetchAllProducts = createAsyncThunk<Product[], void, { state: RootState }>(
+  'products/fetchAllProducts',
+  async () => {
+    const response = await fetch('https://fakestoreapi.com/products');
+    if (!response.ok) {
+      throw new Error(`Failed to load products: ${response.status}`);
+    }
+    return (await response.json()) as Product[];
+  },
+  {
+    condition: (_arg, { getState }) => {
+      const { status } = getState().products;
+      if (status === 'succeeded' || status === 'loading') return false;
+    },
+  },
+);
 
 const initialState: ListState = {
   items: [],
