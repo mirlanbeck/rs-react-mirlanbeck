@@ -26,7 +26,7 @@ describe('cartSlice', () => {
     expect(state).toEqual({ items: [{ id: 3, quantity: 1 }] });
   });
 
-  it('adds similar item with quantity 1', () => {
+  it('increases item by 1 for an existing item', () => {
     const before: CartState = { items: [{ id: 1, quantity: 1 }] };
     const state = cartReducer(before, itemIncremented(1));
     expect(state).toEqual({
