@@ -198,3 +198,24 @@
 - **Decision & justification:** Follows the decisions logged above.
 - **Concepts explained:** URL parameters are strings; the order of early returns decides what the shopper sees; TypeScript cannot flag a forgotten variable when a browser global has the same name; `initialEntries` sets the address in a test; a preloaded store makes the thunk's `condition` skip the real request.
 - **TODO:** Summary tests for loading, failure and the Retry click; one error text for the summary and the product page; the `idle` status; how an unavailable item is marked; no Retry when loading fails with an empty cart; price format in the list; a link back from the product page; description and image; styles.
+
+## 2026-12-31 — Why the theme is in Context and the cart is in the store
+
+- **Did:** Wrote the rationale for Feature 6. The code was committed before this entry (`f04c0a1` theme, `0df24a4` cart persistence). The student supplied the table; two theme cells were corrected after checking the code.
+- **Options considered:** Context or the Redux store, for each value. Criteria: how often it changes, how many components read it, no selective subscription in Context. Reading: `docs/context-api.md` → Understanding Context API.
+- **Decision & justification:** Theme in Context, cart in Redux. In the student's words (translated): with Redux, the selector in the second and third `CartControls` returns the same number before and after "+" on the first, so they do not re-render; with Context, the provider gets a new value and `useContext` re-renders every subscriber, although their quantity has not changed.
+
+|                         | Theme → React Context                                                   | Cart → Redux store                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Data                    | One value: `'light' \| 'dark'`                                          | A list of `{ id, quantity }` + derived count, total, lines                                                                      |
+| How often it changes    | Rarely (a click on the toggle)                                          | Often (every + / − / Add / Remove)                                                                                              |
+| Who reads it            | Only `ThemeToggle` (via `useTheme`); CSS reads `data-theme` on `<html>` | Each product card, the summary, the product page                                                                                |
+| Re-renders              | Only `ThemeToggle` as a consumer; CSS recolours the rest                | Context would re-render every consumer on every cart change; `useAppSelector` lets each card subscribe only to its own quantity |
+| Needs other state       | No                                                                      | Yes: the total combines `cart` and `products` in selectors                                                                      |
+| Logic                   | `toggleTheme` only                                                      | Several actions with rules (re-add increases quantity, 0 removes the item) in pure, unit-tested reducers                        |
+| Debugging / persistence | One `localStorage` key                                                  | Action log in Redux DevTools; one place to persist (`store.subscribe`)                                                          |
+
+**Rule of thumb:** Context passes a rarely changing value down the tree without prop drilling. A store manages frequently changing shared state that many components read in different parts.
+
+- **Concepts explained:** `useAppSelector` compares the selected value with `===`; Context compares only the whole `value`; `CartSummary` also re-renders on "+", because the count and total change.
+- **TODO:** Log the reasons for the cart persistence approach and the E2E scope.
