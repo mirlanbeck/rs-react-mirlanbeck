@@ -1,5 +1,5 @@
-import type { CartState } from '../../types';
-import { createSlice } from '@reduxjs/toolkit';
+import type { CartItem, CartState, Product } from '../../types';
+import { createSelector, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '../../app/store';
 
@@ -52,6 +52,19 @@ export const selectCartTotal = (state: RootState): number =>
     const price = product?.price ?? 0;
     return sum + price * item.quantity;
   }, 0);
+
+export type CartLine = CartItem & { product: Product | undefined };
+
+// Memoized: returns the same array until the cart or the products change,
+// so the summary does not re-render on unrelated actions.
+export const selectCartLines = createSelector(
+  [(state: RootState) => state.cart.items, (state: RootState) => state.products.items],
+  (cartItems, products): CartLine[] =>
+    cartItems.map((item) => ({
+      ...item,
+      product: products.find((p) => p.id === item.id),
+    })),
+);
 
 export const { itemAdded, itemIncremented, itemDecremented, itemRemoved } = cartSlice.actions;
 export default cartSlice.reducer;
