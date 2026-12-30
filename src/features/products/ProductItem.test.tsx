@@ -29,7 +29,7 @@ describe('ProductItem', () => {
     expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeInTheDocument();
   });
 
-  it('renders the number  when "Add to Cart" button is pressed', async () => {
+  it('renders the number 1 when "Add to Cart" button is pressed', async () => {
     const user = userEvent.setup();
     render(
       <Provider store={makeStore()}>
