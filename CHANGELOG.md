@@ -182,3 +182,19 @@
 - **Decision & justification:** Follows the decisions logged above.
 - **Concepts explained:** a selector is a function that `useAppSelector` calls, so it is passed without `()`, while an action creator is called inside `dispatch`; `&&` for conditional JSX; `{}` in JSX takes an expression, text outside it is printed as is; `[] === []` is `false`; read the first compiler error first; filling the store in a test by dispatching `fulfilled`; `getByText` matches the full text of an element.
 - **TODO:** Tests for the loading and error states and the Retry click; reconsider the text "No connection" (`failed` also covers server errors); what the summary shows while the status is `idle`; how an unavailable item is marked; `ProductPage`; a link from the list; styles.
+
+## 2026-12-30 — Who loads the products
+
+- **Did:** No code yet. Decided where product loading starts, now that the product page can be opened directly.
+- **Options considered:** A — `ProductPage` dispatches `fetchAllProducts` itself, like `ProductList`; B — the dispatch moves to `Layout`; C — `ProductPage` requests a single product. Criteria: extra requests (the thunk's `condition`), who else needs products on the product page (the summary), how many places change when a screen is added, where a single product would be stored. Reading: [createAsyncThunk → Canceling Before Execution](https://redux-toolkit.js.org/api/createAsyncThunk#canceling-before-execution).
+- **Decision & justification:** B, loading in `Layout` — "because it is on both screens."
+- **Concepts explained:** `useParams` always gives strings, so `id` has to be converted before comparing it with `product.id`.
+- **TODO:** Move the `useEffect` from `ProductList` to `Layout`; write `ProductPage`. After a failed load with an empty cart there is no Retry button on screen.
+
+## 2026-12-31 — `ProductPage`, link from the list, loading in `Layout`
+
+- **Did:** The student moved the `fetchAllProducts` effect from `ProductList` to `Layout`; wrote `src/features/products/ProductPage.tsx` (`id` from `useParams`, the product found with `Number(id)`, early returns for loading, a failed load and a missing product, then title and price); turned the title in `ProductItem` into a `Link`; wrapped the `ProductItem` tests in `MemoryRouter`. Two tests in `ProductPage.test.tsx` render `App` at `/product/1` (title and price) and `/product/999` ("Product not found"). 18/18 unit tests and the E2E smoke spec pass; statements 91.66%. Fixed over review rounds: `item.id` left over from the cart selector; `.toFixed(2)` outside `{}`; `status` never read from the store, so the code silently used the browser's global `window.status` with no type error; wrong texts for a missing product; a second test copied from the summary tests.
+- **Options considered:** No new design decision; follows "Who loads the products" and "Navigation". Reading: the student's own `ProductList.tsx`, `CartSummary.tsx` and their tests as patterns.
+- **Decision & justification:** Follows the decisions logged above.
+- **Concepts explained:** URL parameters are strings; the order of early returns decides what the shopper sees; TypeScript cannot flag a forgotten variable when a browser global has the same name; `initialEntries` sets the address in a test; a preloaded store makes the thunk's `condition` skip the real request.
+- **TODO:** Summary tests for loading, failure and the Retry click; one error text for the summary and the product page; the `idle` status; how an unavailable item is marked; no Retry when loading fails with an empty cart; price format in the list; a link back from the product page; description and image; styles.
