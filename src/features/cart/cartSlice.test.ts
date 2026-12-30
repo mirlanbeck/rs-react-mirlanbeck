@@ -4,7 +4,9 @@ import {
   itemDecremented,
   itemIncremented,
   selectCartTotal,
+  selectCartCount,
 } from './cartSlice';
+
 import type { CartState, Product } from '../../types';
 import cartReducer from './cartSlice';
 import type { RootState } from '../../app/store';
@@ -24,6 +26,17 @@ const macBook: Product = {
 };
 
 const tShirt: Product = { ...macBook, id: 5, price: 20 };
+
+const stateWithUnknownItem: RootState = {
+  products: { items: [macBook, tShirt], status: 'succeeded', error: null },
+  cart: {
+    items: [
+      { id: 1, quantity: 3 },
+      { id: 5, quantity: 1 },
+      { id: 9, quantity: 2 },
+    ],
+  },
+};
 
 describe('cartSlice', () => {
   it('adds a new item with quantity 1', () => {
@@ -58,16 +71,12 @@ describe('cartSlice', () => {
   });
 
   it('unavailable item is not added in the total', () => {
-    const state: RootState = {
-      products: { items: [macBook, tShirt], status: 'succeeded', error: null },
-      cart: {
-        items: [
-          { id: 1, quantity: 3 },
-          { id: 5, quantity: 1 },
-          { id: 9, quantity: 2 },
-        ],
-      },
-    };
-    expect(selectCartTotal(state)).toBe(3020);
+    expect(selectCartTotal(stateWithUnknownItem)).toBe(3020);
+  });
+});
+
+describe('cartSlice', () => {
+  it('unavailable items are added in the cart count', () => {
+    expect(selectCartCount(stateWithUnknownItem)).toBe(6);
   });
 });
