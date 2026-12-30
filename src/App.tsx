@@ -6,8 +6,15 @@
  * build it in small, understood steps. Replace this component as you go, and
  * record each decision in CHANGELOG.md.
  */
+import { Routes, Route } from 'react-router';
 import { ProductList } from './features/products/ProductList';
+import { ProductPage } from './features/products/ProductPage';
 
 export function App() {
-  return <ProductList />;
+  return (
+    <Routes>
+      <Route path="/" element={<ProductList />} />
+      <Route path="/product/:id" element={<ProductPage />} />
+    </Routes>
+  );
 }
