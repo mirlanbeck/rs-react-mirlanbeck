@@ -1,14 +1,8 @@
-import { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../../app/hooks';
-import { fetchAllProducts } from './productsSlice';
+import { useAppSelector } from '../../app/hooks';
 import { ProductItem } from './ProductItem';
 
 export function ProductList() {
-  const dispatch = useAppDispatch();
   const { items, status, error } = useAppSelector((state) => state.products);
-  useEffect(() => {
-    dispatch(fetchAllProducts());
-  }, [dispatch]);
 
   if (status === 'loading') {
     return <p>Loading</p>;

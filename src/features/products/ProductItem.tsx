@@ -1,6 +1,7 @@
 import type { Product } from '../../types';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { itemAdded, itemDecremented, itemIncremented } from '../cart/cartSlice';
+import { Link } from 'react-router';
 
 type ProductCardProps = { product: Product };
 
@@ -13,7 +14,7 @@ export const ProductItem = ({ product }: ProductCardProps) => {
 
   return (
     <li>
-      <span>{product.title}</span>
+      <Link to={`/product/${product.id}`}>{product.title}</Link>
       <span>{product.price}</span>
 
       {quantity === 0 ? (

@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { makeStore } from '../../app/store';
 import { ProductItem } from './ProductItem';
 import type { Product } from '../../types';
+import { MemoryRouter } from 'react-router';
 
 describe('ProductItem', () => {
   const product: Product = {
@@ -23,7 +24,9 @@ describe('ProductItem', () => {
   it('renders the text "Add to Cart" when items are not on cart', () => {
     render(
       <Provider store={makeStore()}>
-        <ProductItem product={product} />
+        <MemoryRouter>
+          <ProductItem product={product} />
+        </MemoryRouter>
       </Provider>,
     );
     expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeInTheDocument();
@@ -33,7 +36,9 @@ describe('ProductItem', () => {
     const user = userEvent.setup();
     render(
       <Provider store={makeStore()}>
-        <ProductItem product={product} />
+        <MemoryRouter>
+          <ProductItem product={product} />
+        </MemoryRouter>
       </Provider>,
     );
 
