@@ -21,30 +21,42 @@ describe('ProductItem', () => {
     },
   };
 
-  it('renders the text "Add to Cart" when items are not on cart', () => {
+  const renderItem = (store = makeStore()) =>
     render(
-      <Provider store={makeStore()}>
+      <Provider store={store}>
         <MemoryRouter>
           <ProductItem product={product} />
         </MemoryRouter>
       </Provider>,
     );
+
+  it('renders the text "Add to Cart" when items are not on cart', () => {
+    renderItem();
     expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeInTheDocument();
   });
 
   it('renders the number 1 when "Add to Cart" button is pressed', async () => {
     const user = userEvent.setup();
-    render(
-      <Provider store={makeStore()}>
-        <MemoryRouter>
-          <ProductItem product={product} />
-        </MemoryRouter>
-      </Provider>,
-    );
+    renderItem();
 
     await user.click(screen.getByRole('button', { name: 'Add to Cart' }));
 
     expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add to Cart' })).not.toBeInTheDocument();
+  });
+
+  it('changes the quantity with "+" and "−" and returns to "Add to Cart" at zero', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    renderItem(store);
+
+    await user.click(screen.getByRole('button', { name: 'Add to Cart' }));
+    await user.click(screen.getByRole('button', { name: 'Increase quantity of MacBook' }));
+    expect(screen.getByRole('status', { name: 'Quantity of MacBook' })).toHaveTextContent('2');
+
+    await user.click(screen.getByRole('button', { name: 'Decrease quantity of MacBook' }));
+    await user.click(screen.getByRole('button', { name: 'Decrease quantity of MacBook' }));
+    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeInTheDocument();
+    expect(store.getState().cart.items).toEqual([]);
   });
 });
