@@ -1,6 +1,29 @@
-import { itemAdded, itemRemoved, itemDecremented, itemIncremented } from './cartSlice';
-import type { CartState } from '../../types';
+import {
+  itemAdded,
+  itemRemoved,
+  itemDecremented,
+  itemIncremented,
+  selectCartTotal,
+} from './cartSlice';
+import type { CartState, Product } from '../../types';
 import cartReducer from './cartSlice';
+import type { RootState } from '../../app/store';
+
+const macBook: Product = {
+  id: 1,
+  title: 'MacBook',
+  price: 1000,
+  description: 'Notebook',
+  category: 'Office equipment',
+  image:
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIdVGYZ0k-dhR7BG18UdtBn5LeLG_0gHIPgneqtbtE3oDffEWKxa9y4dg&s=10',
+  rating: {
+    rate: 10,
+    count: 1,
+  },
+};
+
+const tShirt: Product = { ...macBook, id: 5, price: 20 };
 
 describe('cartSlice', () => {
   it('adds a new item with quantity 1', () => {
@@ -32,5 +55,19 @@ describe('cartSlice', () => {
     expect(state).toEqual({
       items: [{ id: 1, quantity: 2 }],
     });
+  });
+
+  it('unavailable item is not added in the total', () => {
+    const state: RootState = {
+      products: { items: [macBook, tShirt], status: 'succeeded', error: null },
+      cart: {
+        items: [
+          { id: 1, quantity: 3 },
+          { id: 5, quantity: 1 },
+          { id: 9, quantity: 2 },
+        ],
+      },
+    };
+    expect(selectCartTotal(state)).toBe(3020);
   });
 });
