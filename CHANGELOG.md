@@ -159,3 +159,26 @@
 - **Decision & justification:** Screens: A — "a product page is useful to the shopper." Tool: React Router with `HashRouter` — "because refreshing the page works." Empty cart: the text "Корзина пуста" (cart is empty); no reason was asked for.
 - **Concepts explained:** a product page is not required by the task, but a transition between screens has to be demonstrated; the site's only `404.html` comes from the routing module, so refreshing a path-based URL would open another task's app, while the part after `#` is never sent to the server; what `HashRouter`, `Routes`, `Route` and a dynamic segment do; `HashRouter` passes only the part after `#` to the routes; `MemoryRouter` in tests; "X is not defined" → does it exist, is it imported.
 - **TODO:** Where the summary lives: next to `Routes` in `App` or in a `Layout` with `Outlet`. `ProductPage` reads `id` and shows the product; who loads products when it is opened directly; a link from the list. To answer: why the route renders `ProductPage` and not `ProductItem`.
+
+## 2026-12-30 — Where the cart summary lives
+
+- **Did:** No code yet. Decided where the summary sits in the component tree.
+- **Options considered:** A — in `App`, next to `<Routes>`; B — a `Layout` component with the summary and `<Outlet />`, with both routes nested in it. Both keep the summary mounted when the screen changes. Criteria: a future screen without the summary, where the theme switch at the top will go, amount of new code and concepts now, rework later. Reading: [React Router → Routing](https://reactrouter.com/start/declarative/routing) (Nested Routes, Layout Routes).
+- **Decision & justification:** B, `Layout` with `Outlet` — "because there will be less rework later."
+- **Concepts explained:** `Outlet` is the place where the router renders the current child route; a layout route has no `path` of its own; a component above the changing screen is not unmounted.
+- **TODO:** Write `Layout` and nest the routes; then the summary component. Who loads products when the product page is opened directly.
+
+## 2026-12-30 — Interface language: English
+
+- **Did:** No code yet. Corrects the two entries above that quote Russian interface text for the cart summary: the language had not been discussed, and the coach logged the Russian wording from the conversation as if it were the final text. The chosen states (loading, error with retry, empty cart, unavailable item) do not change, only their wording.
+- **Options considered:** Russian vs English for all interface text. Criterion: one language across the app; the existing text ("Add to Cart", "Loading", "Error") is already English, and tests look elements up by it.
+- **Decision & justification:** English, stated by the student; no reason was asked for.
+- **TODO:** English wording for the summary states.
+
+## 2026-12-30 — `Layout`, `CartSummary` and its first tests
+
+- **Did:** The student wrote `src/app/Layout.tsx` (`CartSummary` above `<Outlet />`), nested both routes in it in `App.tsx`, and wrote `src/features/cart/CartSummary.tsx`: `count` and `total` from the existing selectors, "Cart is empty" at `count === 0`, otherwise the item count plus one of three states by `products.status`: "Loading…", an error with a "Retry" button that dispatches `fetchAllProducts()`, or the total with two decimals. Two tests in `CartSummary.test.tsx` with a fresh `makeStore()`: the empty cart, and two units of one product (`Items: 2`, `Total: $3112.00`). 16/16 tests pass; statements 90.47%. Fixed over review rounds: `Routes` missing around `Route` (the coach's example had left it out); `Layout` rendering `App` (endless nesting); selectors printed instead of called through `useAppSelector`; selector logic copied into the component; `count === []`; `state.cart.status` → `state.products.status`; names left over from examples; a `;` inside a JSX expression; `getByText` called with `getByRole` arguments; `getByText('Items')` matching only the whole text.
+- **Options considered:** No new design decision; follows the entries on the total states, the layout and the language. Reading: the student's own `ProductItem.tsx` and `ProductItem.test.tsx` as patterns.
+- **Decision & justification:** Follows the decisions logged above.
+- **Concepts explained:** a selector is a function that `useAppSelector` calls, so it is passed without `()`, while an action creator is called inside `dispatch`; `&&` for conditional JSX; `{}` in JSX takes an expression, text outside it is printed as is; `[] === []` is `false`; read the first compiler error first; filling the store in a test by dispatching `fulfilled`; `getByText` matches the full text of an element.
+- **TODO:** Tests for the loading and error states and the Retry click; reconsider the text "No connection" (`failed` also covers server errors); what the summary shows while the status is `idle`; how an unavailable item is marked; `ProductPage`; a link from the list; styles.
