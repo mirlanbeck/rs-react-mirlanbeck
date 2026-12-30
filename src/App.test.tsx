@@ -1,11 +1,47 @@
 import { render, screen } from '@testing-library/react';
 import { App } from './App';
+import { Provider } from 'react-redux';
+import { makeStore } from './app/store';
+import { MemoryRouter } from 'react-router';
 
-// Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
-// Replace / expand with real behavior tests as you build the app (see docs/TASK.md, Feature 8).
+const renderApp = (path = '/') =>
+  render(
+    <Provider store={makeStore()}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </Provider>,
+  );
+
 describe('App', () => {
-  it('renders the starting heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: /mini-shop/iu })).toBeInTheDocument();
+  beforeEach(() => {
+    // A request that never settles: the app stays in the loading state, no real network.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('renders the text "loading" while loading the products', () => {
+    renderApp();
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+  });
+
+  it('shows the theme switch and the cart summary on every screen', () => {
+    renderApp('/product/1');
+    expect(
+      screen.getByRole('button', { name: /Switch to (dark|light) theme/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Cart' })).toBeInTheDocument();
+  });
+
+  it('shows "Page not found" for an unknown address', () => {
+    renderApp('/nope');
+    expect(screen.getByText('Page not found')).toBeInTheDocument();
   });
 });
