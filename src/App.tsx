@@ -9,12 +9,15 @@
 import { Routes, Route } from 'react-router';
 import { ProductList } from './features/products/ProductList';
 import { ProductPage } from './features/products/ProductPage';
+import { Layout } from './app/Layout';
 
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<ProductList />} />
-      <Route path="/product/:id" element={<ProductPage />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<ProductList />} />
+        <Route path="/product/:id" element={<ProductPage />} />
+      </Route>
     </Routes>
   );
 }
