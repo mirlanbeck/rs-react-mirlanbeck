@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { fetchAllProducts } from './productsSlice';
+import { ProductItem } from './ProductItem';
 
 export function ProductList() {
   const dispatch = useAppDispatch();
@@ -19,10 +20,7 @@ export function ProductList() {
   return (
     <ul>
       {items.map((product) => (
-        <li key={product.id}>
-          <span>{product.title}</span>
-          <span>{product.price}</span>
-        </li>
+        <ProductItem key={product.id} product={product} />
       ))}
     </ul>
   );
