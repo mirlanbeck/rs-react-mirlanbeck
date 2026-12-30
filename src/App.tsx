@@ -10,14 +10,18 @@ import { Routes, Route } from 'react-router';
 import { ProductList } from './features/products/ProductList';
 import { ProductPage } from './features/products/ProductPage';
 import { Layout } from './app/Layout';
+import { ThemeProvider } from './features/theme/ThemeProvider';
 
 export function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<ProductList />} />
-        <Route path="/product/:id" element={<ProductPage />} />
-      </Route>
-    </Routes>
+    <ThemeProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<ProductList />} />
+          <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="*" element={<p>Page not found</p>} />
+        </Route>
+      </Routes>
+    </ThemeProvider>
   );
 }
