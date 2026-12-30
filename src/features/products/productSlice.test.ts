@@ -1,6 +1,6 @@
 import productSlice, { fetchAllProducts } from './productsSlice';
 import type { ListState, Product } from '../../types';
-import { configureStore } from '@reduxjs/toolkit';
+import { makeStore } from '../../app/store';
 
 const product: Product = {
   id: 1,
@@ -53,7 +53,7 @@ describe('fetchAllProducts', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([product]) }),
     );
-    const store = configureStore({ reducer: { products: productSlice } });
+    const store = makeStore();
     await store.dispatch(fetchAllProducts());
 
     expect(store.getState().products).toEqual({
